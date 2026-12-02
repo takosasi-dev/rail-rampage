@@ -68,6 +68,10 @@ func _draw_visual() -> void:
 static func draw_shape(visual: CanvasItem, kind: String) -> void:
 	var s: Vector2 = Tuning.TARGET_SIZE[kind]
 	var rect := Rect2(-s.x * 0.5, -s.y, s.x, s.y)
+	var tex: Texture2D = DrawUtil.art(kind)  # 立体の絵（v0.2.0）。無ければ今までの図形
+	if tex != null:
+		visual.draw_texture_rect(tex, rect.grow(Tuning.TARGET_ART_PAD), false)
+		return
 	match kind:
 		"crate":
 			_draw_crate(visual, rect)

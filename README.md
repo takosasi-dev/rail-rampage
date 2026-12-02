@@ -1,5 +1,7 @@
 # RailRampage
 
+![Rail Rampage の見出し: 線路を走る灰色のトロッコの前で、木箱2つと黄色のダミー人形が宙へ吹っ飛んでいる立体の絵](docs/hero.png)
+
 トロッコ問題を題材にした横スクロールの1ボタン破壊ゲーム。
 
 **▶ ブラウザですぐ遊べる: https://takosasi-dev.github.io/rail-rampage/** （インストール不要。Windows 版は [Releases](https://github.com/takosasi-dev/rail-rampage/releases)）
@@ -16,7 +18,7 @@
 
 - エンジン: Godot 4.7.2 stable（GDScript 2.0、Compatibility レンダラー）
 - 動作環境: Windows 10 / 11（64bit）、または WebGL 2 が動くブラウザ
-- 開発状況: 開発中（`v0.x`）。数値・条件の多くは仮の値で、試遊しながら調整している
+- 開発状況: 開発中（`v0.2.0`）。v0.2.0 で遊びの画面の物（トロッコ・標的・線路・奥の壁）を Blender で描いた立体の絵にした。数値・条件の多くは仮の値で、試遊しながら調整している
 
 ## 入手方法
 
@@ -78,16 +80,17 @@ Releases に添えるのは次の2つ（書き出し方は「ビルド方法」�
 
 ## 素材
 
-ゲームのコード・ステージ・効果音は MIT License、フォントは SIL Open Font License 1.1（別々のライセンス。下の「ライセンス」）。
+ゲームのコード・ステージ・効果音・絵は MIT License、フォントは SIL Open Font License 1.1（別々のライセンス。下の「ライセンス」）。
 
 - フォント: `assets/fonts/`（Dela Gothic One・BIZ UDPGothic・Courier Prime、SIL Open Font License 1.1。`LICENSES.txt` を参照）
 - 効果音: `assets/sfx/`。`tools/make_sfx.py` で合成した仮の音（外部の素材は使っていない）。差し替えるときは同じ名前の `.wav` か `.ogg` を置く（`CREDITS.txt` を参照）
 - ステージ: `data/stages/stage_01.json` 〜 `stage_10.json`、裏試験は `ex_01.json` 〜 `ex_05.json`（読み込み時に検証し、違反があれば「ステージデータエラー」を出してステージ選択に戻る）。「見どころに合わせる」の時間帯は各ファイルの `time_of_day`
-- 絵: すべてコードで描いている（画像素材は使っていない）。陰影・木目・壁の模様はコードのぼかしと Godot の雑音の模様（NoiseTexture2D）
+- 絵: トロッコ5台（塗装5つずつ）・木箱・樽・ダミー人形・ドラム缶・レンガの壁と欠片・線路・奥の壁のパネルは、Blender で描いた立体の絵（`assets/art/`、v0.2.0）。形の寸法と色は図形の絵と同じ `scripts/tuning.gd` と `scripts/palette.gd` の定数から作る（色は光で明るさが変わる。面の明るさを測って元の色にそろえたのは奥の壁のパネルだけ）。夕方の時間帯だけは、奥の壁のパネルを照明の光の計算から外し、照明の分の明るさを一定の色で足している（照明を当てるとブラウザで重かった。`Tuning.BACKDROP_UNLIT_TOD`）。絵のファイルが無い時はコードの図形で描く。窓・空・照明・影・方眼・標識・演出・文字はコードで描いている（陰影はコードのぼかし、むらは Godot の雑音の模様）
+- 絵を作り直す: Blender 4.2 で `blender --background --factory-startup --python tools/art/render.py -- <出力フォルダ>` を回し、`python tools/art/pack.py <出力フォルダ>` で `assets/art/` に置く（そのあと Godot の `--import`）。README の見出しとアイコンは、共通の合成の道具 `hero.py` を `--hero <hero.py のパス>` で渡すと作り直す。共通の部品は `tools/art/blendkit.py`
 
 ## ライセンス
 
-- ソースコード・ステージのデータ・効果音: MIT License（`LICENSE`）
+- ソースコード・ステージのデータ・効果音・絵（`assets/art/`・`docs/`）: MIT License（`LICENSE`）
 - 同梱のフォント（`assets/fonts/`）: SIL Open Font License 1.1（`assets/fonts/LICENSES.txt`）。MIT ではなく、それぞれの著作者のライセンスのまま
 
 ## ビルド方法（開発）
@@ -119,7 +122,7 @@ Compress-Archive -Path build\web\* -DestinationPath build\RailRampage_web.zip -F
 自動確認（失敗があれば終了コード1。物理を実フレームで進めるので `--fixed-fps 60` を付ける。付けないと実時間で進む）:
 
 ```powershell
-foreach ($t in "checks", "checks_ui", "checks_select", "checks_result", "checks_flow", "checks_stages", "checks_art", "checks_fx", "checks_records", "checks_records_screen", "checks_certificate", "checks_display", "checks_options", "checks_garage") {
+foreach ($t in "checks", "checks_ui", "checks_select", "checks_result", "checks_flow", "checks_stages", "checks_art", "checks_fx", "checks_records", "checks_records_screen", "checks_certificate", "checks_display", "checks_options", "checks_garage", "checks_challenges", "checks_ghost", "checks_progress", "checks_save", "checks_endless") {
   & $g --headless --path . --fixed-fps 60 -s "tests/$t.gd"
 }
 ```
@@ -132,13 +135,17 @@ foreach ($t in "checks", "checks_ui", "checks_select", "checks_result", "checks_
 | `checks_result.gd` | リザルト（試験報告書） |
 | `checks_flow.gd` | キーボードだけでの画面遷移（AC-22） |
 | `checks_stages.gd` | ステージ1〜10の検証と、全ルートを実際に走らせたレベル設計の規則（約3〜4分）。番号を付けるとそのステージだけ確かめ、ルートごとの得点と wall・jump の到達速度も出す（例: `-s tests/checks_stages.gd -- 7 9`）。`-- trolley=prototype` のように車両を付けると、その車両で全経路を走らせ、分岐の1秒前の見え方（L-3）とデータの規則だけを確かめる（車両の性能やカメラを変えたら4台分回す）。`-- ex` で裏試験5つ、`-- ex=2` で裏試験2だけを確かめる（`-- trolley=` と組み合わせられる。裏試験は車両ごとの L-5・★3 と、課題3つ・金★の達成も実走で確かめる。1台で約10分） |
-| `checks_art.gd` | プレイ画面の絵（時間帯の決め方と設定、ぼかし・影・支柱・照明の置き方、光る物）。描画のエラーは終了コードに出ないので、出力に `SCRIPT ERROR` が無いことも見る |
+| `checks_art.gd` | プレイ画面の絵（時間帯の決め方と設定、ぼかし・影・支柱・照明の置き方、光る物、立体の絵が全部そろって大きさが合うこと）。描画のエラーは終了コードに出ないので、出力に `SCRIPT ERROR` が無いことも見る |
 | `checks_fx.gd` | 演出と手触り（壊れ方・爆発の火の玉と衝撃波と閃光・スピード線と火花・激突と着地の揺れ・ゴールのテープと紙吹雪・演出の数の上限） |
 | `checks_records.gd` | 試験記録の累計と検定印のデータ（足し方・条件の境目・保存と読み込み・記録の消去）、ゲームから走行1回分を出すこと、F11 の全画面 |
 | `checks_records_screen.gd` | 試験記録の画面とタイトルの「試験記録」（表の値・検定印の見分け・キーボードでの移動・修了証書を開く） |
 | `checks_certificate.gd` | 修了証書と、リザルトの「新しい検定印」の札・「修了証書を受け取る」ボタン |
 | `checks_options.gd` | 車両と画面の設定のデータ（画面の設定の保存・車両の性能の値と解放の条件・選んでいる車両・車両ごとの記録と古い記録・ゲームが車両の性能〔初速・最高速・勢い・壁とジャンプの必要速度と標識・吹っ飛ばす力・爆発の範囲・コンボの受付〕を使うこと） |
 | `checks_garage.gd` | 車庫（開閉・キーボードとマウス・解放済みだけ選べる・錠前と解放の条件）、ステージ選択の車両ごとの記録と閾値、リザルトの使用車両と新しい車両の知らせ、5台の絵の違い |
+| `checks_challenges.gd` | 課題と金★（replay-value-design.md の3章・10章） |
+| `checks_ghost.gd` | ゴースト（replay-value-design.md の6章） |
+| `checks_progress.gd` | 車庫のやりこみ（熟練度・強化・塗装の絵・整備パネル） |
+| `checks_save.gd` | やりこみ要素の土台（保存・課題・熟練度・強化・塗装・無限軌道・ゴーストの記録と検定印） |
 | `checks_trolleys.gd` | 車両の性能の調整の約束（5台 × 全ステージ × 全経路: どの車両でも全試験に合格でき ★3 に届く・長所と短所が効く・長所と短所の文が値と合う）。約25〜30分かかるので、ふだんの一覧には入れていない。性能の値を変えたら回す。`-- heavy 3 5` のように絞ると経路ごとの結果を出す |
 | `checks_endless.gd` | 無限軌道（区間の型・乱数での組み立て・5台の自動操縦で激突しないこと〔L-5〕と分岐の1秒前の見え方〔L-3〕・リザルト・タイトルの錠前。約1分）。線路は走るたびに変わるので、自動操縦は種を決めた線路で走らせる。`-- seeds=200` で 5台 × 200 種を走らせる（約1時間。`from=`・`trolley=` で分けて並べて回せる、`parts=` で1つの種の区間の数）。区間の型・車両の速さ・カメラを変えたら回す |
 | `checks_display.gd` | 画面の設定（設定画面の「ゲーム」「画面」のタブのマウスとキーボードでの切り替え・画面の各項目の保存・F11・Web 版で隠す行・画質ごとの照明と影と演出の数・次の試験から効くこと・FPS 表示） |

@@ -212,3 +212,27 @@ static func cone_texture() -> Texture2D:
 	if _cone == null:
 		_cone = ImageTexture.create_from_image(cone_image())
 	return _cone
+
+
+## 立体の絵（v0.2.0。Blender で tools/art/render.py → pack.py が assets/art/ に置く）。無ければ null で、
+## 呼ぶ側は今までの図形で描く（二段構え）
+static var _art: Dictionary = {}
+
+
+static func art(art_name: String) -> Texture2D:
+	if not _art.has(art_name):
+		var p: String = "res://assets/art/%s.png" % art_name
+		_art[art_name] = load(p) if ResourceLoader.exists(p) else null
+	return _art[art_name]
+
+
+## 折れ線に沿って、横に繰り返す帯の絵 tex を敷く（線路）。rect は 1 区切りの、線の向きの座標での範囲（ゲームの px）。
+## 絵は Tuning.ART_SCALE 倍の大きさで持つ。区間ごとに頭から繰り返す。ci の texture_repeat は TEXTURE_REPEAT_ENABLED にしておく
+static func strip(ci: CanvasItem, points: PackedVector2Array, tex: Texture2D, rect: Rect2) -> void:
+	var k: float = Tuning.ART_SCALE
+	for i: int in points.size() - 1:
+		var from: Vector2 = points[i]
+		var length: float = from.distance_to(points[i + 1])
+		ci.draw_set_transform(from, from.angle_to_point(points[i + 1]), Vector2.ONE / k)
+		ci.draw_texture_rect(tex, Rect2(0.0, rect.position.y * k, length * k, rect.size.y * k), true)
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)

@@ -5,8 +5,10 @@ config_version=5
 [application]
 
 config/name="RailRampage"
+config/version="0.2.0"
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("GL Compatibility")
+config/icon="res://assets/art/icon.png"
 
 [autoload]
 

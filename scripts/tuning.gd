@@ -288,7 +288,7 @@ const TITLE_NAME_FONT_SIZE: int = 124
 const TITLE_HELP_FONT_SIZE: int = 15
 # TODO(spec): バージョンの付け方は仕様に無い。デザイン案の表記。書き出し設定と揃えるなら project.godot の
 #             application/config/version に移す
-const GAME_VERSION: String = "v0.1.2"
+const GAME_VERSION: String = "v0.2.0"
 # タイトルの挿絵（700×560）。座標は挿絵の左上から、デザイン案の SVG の値
 const TITLE_ART_GROUND: Rect2 = Rect2(0, 500, 700, 60)
 const TITLE_ART_ROUTES: Array = [  # 分岐の手前と選択中の出口（上）、選ばれていない出口（下）
@@ -1068,3 +1068,11 @@ const ENDLESS_RESULT_BUTTONS: Rect2 = Rect2(880, 420, 300, 0)  # 右列のボタ
 const ENDLESS_RESULT_STAMPS_MAX: int = 3  # 名前を並べる新しい検定印の数（残りは「ほか N 個」）
 # タイトルの「無限軌道」（scenes/title.gd）
 const TITLE_ENDLESS_NOTE_FONT_SIZE: int = 16  # 解放の条件・最高記録（16.2 の下限）
+
+# --- 立体の絵（v0.2.0。Blender で tools/art/render.py → pack.py が assets/art/ に置く。無ければ今までの図形で描く） ---
+const ART_SCALE: float = 2.0  # 絵の px / ゲームの px（車庫の 1.6 倍でもぼけない）
+const TROLLEY_ART_RECT: Rect2 = Rect2(-56, -58, 112, 62)  # 車両の絵を置く範囲（原点はレール上。render.py の TROLLEY_RECT と同じ）
+const TARGET_ART_PAD: float = 2.0  # 標的の絵は物の大きさ（TARGET_SIZE）の周りにこれだけ広い
+const RAIL_ART_RECT: Rect2 = Rect2(0, -6, 24, 26)  # 線路の絵の 1 区切り（枕木 1 本。線の向きの座標。render.py の RAIL_RECT と同じ）
+const BACKDROP_UNLIT_TOD: Array = ["sunset"]  # 奥の壁のパネルの絵を照明の計算から外す時間帯（重さのため。Backdrop.unlit()）
+const BACKDROP_LAMP_SHARE: float = 0.35  # 照明器具の光が奥の壁に当たっていた広さの割合（外した時に一定の色でならして足す）

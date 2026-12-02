@@ -19,6 +19,8 @@ func _ready() -> void:
 	z_index = Tuning.Z_BACKDROP
 	var base := _layer("Base", null)
 	base.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # 模様を敷き詰める
+	if unlit():
+		base.light_mask = 0  # 照明の計算から外す（理由は unlit()）。照明の分の明るさは _draw_base が一定の色で足す
 	base.draw.connect(_draw_base.bind(base))
 	var sky := _layer("Sky", DrawUtil.unshaded)
 	sky.draw.connect(_draw_sky.bind(sky))
@@ -27,6 +29,18 @@ func _ready() -> void:
 	var shafts := _layer("Shafts", DrawUtil.additive)
 	shafts.visible = Tuning.TOD_SHAFT[tod] > 0.0
 	shafts.draw.connect(_draw_shafts.bind(shafts))
+
+
+## 壁を照明の計算から外す時間帯か（v0.2.0）。立体の壁のパネルに照明を当てると、夕方の試験（第3試験）が窓なし Chrome で
+## 前の版の半分以下の fps になった。照明の円錐が壁の見せ場の夜の入り・深夜は重くならなかったので、照明を当てたまま
+func unlit() -> bool:
+	return DrawUtil.art("panel") != null and Tuning.BACKDROP_UNLIT_TOD.has(tod)
+
+
+## 照明から外した壁に掛ける一定の色: 照明器具の光が壁に当たっていた分（壁のおよそ BACKDROP_LAMP_SHARE）をならして足す
+func unlit_tint() -> Color:
+	var add: float = Tuning.TOD_LAMP[tod] * Tuning.LAMP_ENERGY * Tuning.BACKDROP_LAMP_SHARE
+	return Color(1.0 + Palette.LAMP_LIGHT.r * add, 1.0 + Palette.LAMP_LIGHT.g * add, 1.0 + Palette.LAMP_LIGHT.b * add)
 
 
 func _layer(layer_name: String, mat: Material) -> Node2D:
@@ -53,10 +67,14 @@ func _draw_base(ci: Node2D) -> void:
 	var w: float = Tuning.BACKDROP_TILE_W
 	var top: float = ground_y - Tuning.BACKDROP_H
 	var rect := Rect2(0.0, top, w, Tuning.BACKDROP_H)
-	DrawUtil.fill_gradient(ci, DrawUtil.rounded_rect(rect, 0.0), Vector2(0.0, top), Vector2(0.0, ground_y), Palette.WALL_STOPS,
-			Tuning.WALL_STOP_AT)
+	var panel: Texture2D = DrawUtil.art("panel")  # 立体の絵（v0.2.0、継ぎ目とボルトの付いたパネル 1 枚）。無ければ今までの図形
+	if panel != null:
+		ci.draw_texture_rect(panel, rect, true, unlit_tint() if unlit() else Color.WHITE)  # BACKDROP_H は PANEL_H の倍数なので、床からパネルの段がそろう
+	else:
+		DrawUtil.fill_gradient(ci, DrawUtil.rounded_rect(rect, 0.0), Vector2(0.0, top), Vector2(0.0, ground_y), Palette.WALL_STOPS,
+				Tuning.WALL_STOP_AT)
 	var x: float = 0.0
-	while x < w:
+	while x < w and panel == null:
 		ci.draw_line(Vector2(x, top), Vector2(x, ground_y), Palette.WALL_SEAM, Tuning.PANEL_SEAM_W)
 		var y: float = ground_y
 		while y > top:

@@ -137,7 +137,13 @@ static var probe: Array = []
 ## TODO(spec): 車両ごとの絵は仕様に無い（16.5 はトロッコ1台だけ）。重量型は角ばった厚い鋼板とリベット、軽量型は低く細い
 ##             アルミの桶と手すり、発破型は赤い桶に危険表示とダイナマイト、試作型は白い流線形に覗き窓と試験用マーカー
 ## paint: 塗装の番号（replay-value-design.md 5.3。0 は既定の色）。色は Palette.TROLLEY_PAINTS
+## 立体の絵（v0.2.0、車両 × 塗装の 1 枚。車輪も入っている）があれば、それを描く。確認用の probe_on の間は、
+## 部品の色と点を数えるために今までの図形で描く（tests は図形の道を見る。絵の道は tests/checks_art.gd が絵の有無と大きさを見る）
 static func draw_body(visual: CanvasItem, id: String = Trolleys.DEFAULT, paint: int = 0) -> void:
+	var tex: Texture2D = art(id, paint)
+	if tex != null and not probe_on:
+		visual.draw_texture_rect(tex, Tuning.TROLLEY_ART_RECT, false)
+		return
 	var p: Dictionary = paint_colors(id, paint)
 	match id:
 		"heavy":
@@ -158,6 +164,12 @@ static func draw_body(visual: CanvasItem, id: String = Trolleys.DEFAULT, paint: 
 		_dot(visual, c, Tuning.TROLLEY_HUB_R, Palette.PAPER)
 		visual.draw_arc(c, Tuning.TROLLEY_WHEEL_R - Tuning.TROLLEY_AXLE_GLINT_INSET, glint_from, glint_to, Tuning.SHORT_ARC_POINTS,
 				Palette.WHEEL_GLINT, Tuning.TROLLEY_AXLE_GLINT_W, true)
+
+
+## 車両 × 塗装の立体の絵（無ければ null）。知らない車両は標準型、範囲外の番号は端に寄せる（paint_colors と同じ）
+static func art(id: String, paint: int) -> Texture2D:
+	var known: String = id if Palette.TROLLEY_PAINTS.has(id) else Trolleys.DEFAULT
+	return DrawUtil.art("trolley-%s-%d" % [known, clampi(paint, 0, (Palette.TROLLEY_PAINTS[known] as Array).size() - 1)])
 
 
 ## 塗装の色の組（Palette.TROLLEY_PAINTS）。知らない車両は標準型、範囲外の番号は端に寄せる

@@ -366,7 +366,12 @@ static func _build_contents(data: Dictionary, world: Node2D, tod: String, lamp_s
 static func _rail(points: PackedVector2Array) -> Node2D:
 	var rail := Node2D.new()
 	rail.name = "Rail"
+	rail.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # 立体の絵の区切りを敷き詰める
 	rail.draw.connect(func() -> void:
+		var tex: Texture2D = DrawUtil.art("rail")  # 立体の絵（v0.2.0、レールと枕木 1 本の区切り）。無ければ今までの線
+		if tex != null:
+			DrawUtil.strip(rail, points, tex, Tuning.RAIL_ART_RECT)
+			return
 		_dashes(rail, _shifted(points, Vector2(0.0, Tuning.SLEEPER_DROP)), Palette.SLEEPER, Tuning.SLEEPER_W)
 		_dashes(rail, _shifted(points, Vector2(0.0, Tuning.SLEEPER_DROP + Tuning.SLEEPER_EDGE_DROP)), Palette.SLEEPER_EDGE,
 				Tuning.SLEEPER_EDGE_W)

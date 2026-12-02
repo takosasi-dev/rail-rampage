@@ -33,7 +33,7 @@ func _run() -> void:
 	_game_state.load_records()
 	var checks: Array[Callable] = [_check_tod_by_number, _check_tod_resolve, _check_tod_validate, _check_tod_settings,
 			_check_tod_presets, _check_gradient, _check_shapes, _check_shadow_node, _check_glow, _check_textures,
-			_check_object_shadows, _check_draw_all, _check_towers, _check_track_nodes, _check_backdrop, _check_backdrop_coverage,
+			_check_object_shadows, _check_draw_all, _check_art_files, _check_towers, _check_track_nodes, _check_backdrop, _check_backdrop_coverage,
 			_check_lamp_spots, _check_game_lighting, _check_headlight_fail, _check_retry_lighting, _check_emissive,
 			_check_settings_time, _check_select_clock, _check_menu_texture, _check_backdrop_layout, _check_lamp_signs]
 	for check: Callable in checks:
@@ -309,6 +309,45 @@ func _check_draw_all() -> bool:
 		_expect(not Target.silhouette(kind).is_empty() and inside, "%s の影の形は物の大きさ %s に収まる" % [kind, s])
 	_expect(Trolley.silhouette().size() == 3, "トロッコの影は車体と車輪2つ")
 	canvas.free()
+	return true
+
+
+# 立体の絵（v0.2.0、tools/art/）: 車両 × 塗装・標的・線路・壁のパネルが全部そろい、置く範囲の ART_SCALE 倍の大きさ。
+# 図形の道（絵が無い時）は他の確認が probe で見る。ここは絵の道で、どの車両・塗装でも絵が出ること
+func _check_art_files() -> bool:
+	var k: float = Tuning.ART_SCALE
+	var missing: Array[String] = []
+	var sized: Array[String] = []
+	var want: Dictionary = {}  # 絵の名前 → 大きさ（px）
+	for id: String in Trolleys.IDS:
+		for p: int in (Palette.TROLLEY_PAINTS[id] as Array).size():
+			want["trolley-%s-%d" % [id, p]] = Tuning.TROLLEY_ART_RECT.size * k
+	for kind: String in Tuning.TARGET_SIZE:
+		want[kind] = ((Tuning.TARGET_SIZE[kind] as Vector2) + Vector2.ONE * Tuning.TARGET_ART_PAD * 2.0) * k
+	want["rail"] = Tuning.RAIL_ART_RECT.size * k
+	want["panel"] = Vector2(Tuning.PANEL_W, Tuning.PANEL_H)
+	for n: String in want:
+		var tex: Texture2D = DrawUtil.art(n)
+		if tex == null:
+			missing.append(n)
+		elif not tex.get_size().is_equal_approx(want[n]):
+			sized.append("%s %s（%s のはず）" % [n, tex.get_size(), want[n]])
+	_expect(missing.is_empty(), "立体の絵が全部ある（%d 枚、無い物 %s）" % [want.size(), missing])
+	_expect(sized.is_empty(), "立体の絵の大きさが置く範囲に合う（%s）" % [sized])
+	_expect(Trolley.art("nope", 99) == DrawUtil.art("trolley-standard-4"), "知らない車両・範囲外の塗装の絵は端に寄せる")
+	_expect(DrawUtil.art("no_such_art") == null, "無い絵は null（図形で描く）")
+	# 奥の壁のパネルは夕方だけ照明の計算から外し、照明の分を一定の色で足す（重さのため）。夜は照明の円錐を壁に残す
+	var b := Backdrop.new()
+	var outs: Dictionary = {}
+	for t: String in TimeOfDay.NAMES:
+		b.tod = t
+		outs[t] = b.unlit()
+	b.tod = "sunset"
+	var tint: Color = b.unlit_tint()
+	b.free()
+	_expect(outs["sunset"] and not outs["night"] and not outs["dusk"] and not outs["noon"],
+			"壁を照明から外すのは夕方だけ（%s）" % [outs])
+	_expect(tint.r > 1.0 and tint.g > 1.0 and tint.b > 1.0 and tint.r < 1.2, "外した壁に照明の分を足す色 %s" % tint)
 	return true
 
 
